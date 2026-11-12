@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1074" viewBox="0 0 480 1074" font-family="Inter, -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, &#x27;Liberation Sans&#x27;, sans-serif" role="img" aria-labelledby="figure-title figure-description">
+<title id="figure-title">How QuasarMap works</title>
+<desc id="figure-description">QuasarMap, readmapping: 8 stages of the default run, with code evidence.</desc>
+<rect x="0.5" y="0.5" width="479" height="1073" fill="#ffffff" stroke="#d5dde1" rx="8"/>
+<text x="16" y="29.4" font-size="15" fill="#202c3a" font-weight="600">QuasarMap</text>
+<text x="16" y="49.32" font-size="12" fill="#56657a">readmapping · default run as benchmarked</text>
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="7" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L7,3 L0,6 Z" fill="#56657a"/></marker></defs>
+<path d="M240,204 V228" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,317 V341" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,448 V472" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,579 V603" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,689 V713" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,802 V826" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,894 V918" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,986 V1010" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M125,112 V136" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-first-input="reference"/>
+<path d="M355,112 V136" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-first-input="manifest"/>
+<g data-stage="index">
+<rect x="16" y="136" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="157.04" font-size="14" fill="#202c3a" font-weight="600">Build a packed seed index</text>
+<text x="28" y="177.32" font-size="12" fill="#56657a">Read technology; radix-sort reference 15-mers by code and position;</text>
+<text x="28" y="192.32" font-size="12" fill="#56657a">build 2^20 lookup buckets.</text>
+</g>
+<g data-stage="seed">
+<rect x="16" y="228" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="247.96" font-size="11" fill="#56657a" font-weight="600">Seeding</text>
+<text x="28" y="270.04" font-size="14" fill="#202c3a" font-weight="600">Query exact read seeds</text>
+<text x="28" y="290.32" font-size="12" fill="#56657a">Load FASTQ; query both strands with 15-mers every 1 bp for Illumina</text>
+<text x="28" y="305.32" font-size="12" fill="#56657a">or 9 bp for long reads.</text>
+</g>
+<g data-stage="filter">
+<rect x="16" y="341" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="360.96" font-size="11" fill="#56657a" font-weight="600">Candidate selection</text>
+<text x="28" y="383.04" font-size="14" fill="#202c3a" font-weight="600">Filter repetitive seed hits</text>
+<text x="28" y="403.32" font-size="12" fill="#56657a">Keep seeds with at most 60 Illumina or 300 long-read hits; collect</text>
+<text x="28" y="418.32" font-size="12" fill="#56657a">reference minus read offsets.</text>
+<text x="28" y="432.96" font-size="11" fill="#56657a">Drops: over-cap seeds; negative offsets</text>
+</g>
+<g data-stage="cluster">
+<rect x="16" y="472" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="491.96" font-size="11" fill="#56657a" font-weight="600">Candidate selection</text>
+<text x="28" y="514.04" font-size="14" fill="#202c3a" font-weight="600">Cluster hit diagonals</text>
+<text x="28" y="534.32" font-size="12" fill="#56657a">Use median offsets in 16 bp windows with at least 2 votes for</text>
+<text x="28" y="549.32" font-size="12" fill="#56657a">Illumina, or 640 bp with 4 for long reads.</text>
+<text x="28" y="563.96" font-size="11" fill="#56657a">Drops: windows below the vote threshold</text>
+</g>
+<g data-stage="retain">
+<rect x="16" y="603" width="448" height="86" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="624.04" font-size="14" fill="#202c3a" font-weight="600">Retain distinct placements</text>
+<text x="28" y="644.32" font-size="12" fill="#56657a">Clamp to contigs and suppress nearby candidates; keep up to 96</text>
+<text x="28" y="659.32" font-size="12" fill="#56657a">Illumina or 10 long-read placements.</text>
+<text x="28" y="673.96" font-size="11" fill="#56657a">Drops: nearby, excess, short-contig loci</text>
+</g>
+<g data-stage="pair">
+<rect x="16" y="713" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="732.96" font-size="11" fill="#56657a" font-weight="600">If Illumina reads</text>
+<text x="28" y="755.04" font-size="14" fill="#202c3a" font-weight="600">Score mate combinations</text>
+<text x="28" y="775.32" font-size="12" fill="#56657a">Add votes and an 80–120 bonus for inward mates on one contig,</text>
+<text x="28" y="790.32" font-size="12" fill="#56657a">20–1,200 bp apart; prefer 280 bp.</text>
+</g>
+<g data-stage="choose">
+<rect x="16" y="826" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="847.04" font-size="14" fill="#202c3a" font-weight="600">Choose primary placements</text>
+<text x="28" y="867.32" font-size="12" fill="#56657a">Take the best pair or single candidate; fall back to independent mates</text>
+<text x="28" y="882.32" font-size="12" fill="#56657a">if no proper pair wins.</text>
+</g>
+<g data-stage="report">
+<rect x="16" y="918" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="939.04" font-size="14" fill="#202c3a" font-weight="600">Score confidence and emit SAM</text>
+<text x="28" y="959.32" font-size="12" fill="#56657a">Single-read MAPQ=min(60, 2·best + 6·margin); emit primary</text>
+<text x="28" y="974.32" font-size="12" fill="#56657a">full-length M CIGAR or unmapped SAM.</text>
+</g>
+<g data-input="reference">
+<rect x="16" y="64" width="218" height="48" fill="#edf2f3" rx="6"/>
+<text x="125" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Reference</text>
+<text x="125" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">FASTA</text>
+</g>
+<g data-input="manifest">
+<rect x="246" y="64" width="218" height="48" fill="#edf2f3" rx="6"/>
+<text x="355" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Read manifest</text>
+<text x="355" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">TSV: tech, FASTQ paths</text>
+</g>
+<g>
+<rect x="16" y="1010" width="448" height="48" fill="none" rx="6" stroke="#202c3a" stroke-width="1.5"/>
+<text x="240" y="1030.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Read mappings</text>
+<text x="240" y="1047.96" font-size="11" fill="#56657a" text-anchor="middle">SAM</text>
+</g>
+</svg>

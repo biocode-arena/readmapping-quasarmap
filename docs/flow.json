@@ -1,0 +1,541 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "QuasarMap",
+  "category": "readmapping",
+  "source": {
+    "files": [
+      "build.sh",
+      "gzstream.py",
+      "quasarmap.cpp",
+      "run.sh"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-12"
+  },
+  "inputs": [
+    {
+      "id": "reference",
+      "label": "Reference",
+      "format": "FASTA",
+      "read": true
+    },
+    {
+      "id": "manifest",
+      "label": "Read manifest",
+      "format": "TSV: tech, FASTQ paths",
+      "read": true
+    }
+  ],
+  "stages": [
+    {
+      "id": "index",
+      "title": "Build a packed seed index",
+      "detail": "Read technology; radix-sort reference 15-mers by code and position; build 2^20 lookup buckets.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "manifest",
+        "reference"
+      ],
+      "evidence": [
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            815,
+            817
+          ],
+          "snippet": "Manifest manifest = read_manifest(manifest_path);"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            36,
+            44
+          ],
+          "snippet": "int ref_step = 1;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            307,
+            317
+          ],
+          "snippet": "ref.index.push_back((code << POS_BITS) | start);"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            212,
+            230
+          ],
+          "snippet": "for (int shift = 0; shift < 64; shift += 16) {"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            26,
+            28
+          ],
+          "snippet": "constexpr int BUCKET_BITS = 20;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            234,
+            250
+          ],
+          "snippet": "const uint32_t bucket_count = uint32_t{1} << bucket_bits;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            324,
+            325
+          ],
+          "snippet": "radix_sort_u64(ref.index);"
+        }
+      ]
+    },
+    {
+      "id": "seed",
+      "title": "Query exact read seeds",
+      "detail": "Load FASTQ; query both strands with 15-mers every 1 bp for Illumina or 9 bp for long reads.",
+      "methods": [
+        "seeding/fixed_length_exact_seeds/fixed_length_kmers"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "gzstream.py",
+          "lines": [
+            8,
+            9
+          ],
+          "snippet": "with gzip.open(sys.argv[1], \"rb\") as src:"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            340,
+            362
+          ],
+          "snippet": "reads.push_back(std::move(seq));"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            36,
+            44
+          ],
+          "snippet": "int query_step = 1;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            170,
+            178
+          ],
+          "snippet": "p.query_step = 9;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            414,
+            431
+          ],
+          "snippet": "if (qpos % static_cast<uint32_t>(p.query_step) != 0) {"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            391,
+            401
+          ],
+          "snippet": "auto lo = std::lower_bound(begin, end, lo_key);"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            540,
+            547
+          ],
+          "snippet": "collect_starts(scratch.rc, ref, scratch.starts);"
+        }
+      ]
+    },
+    {
+      "id": "filter",
+      "title": "Filter repetitive seed hits",
+      "detail": "Keep seeds with at most 60 Illumina or 300 long-read hits; collect reference minus read offsets.",
+      "methods": [
+        "candidate_selection/seed_frequency_control/high_occurrence_seed_filter"
+      ],
+      "condition": null,
+      "drops": "over-cap seeds; negative offsets",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            36,
+            44
+          ],
+          "snippet": "int max_occ = 60;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            170,
+            178
+          ],
+          "snippet": "p.max_occ = 300;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            431,
+            435
+          ],
+          "snippet": "if (occ <= 0 || occ > p.max_occ) {"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            436,
+            440
+          ],
+          "snippet": "starts.push_back(rpos - qpos);"
+        }
+      ]
+    },
+    {
+      "id": "cluster",
+      "title": "Cluster hit diagonals",
+      "detail": "Use median offsets in 16 bp windows with at least 2 votes for Illumina, or 640 bp with 4 for long reads.",
+      "methods": [
+        "candidate_selection/anchor_chaining/diagonal_clustering"
+      ],
+      "condition": null,
+      "drops": "windows below the vote threshold",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            36,
+            44
+          ],
+          "snippet": "int cluster_window = 16;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            36,
+            44
+          ],
+          "snippet": "int min_votes = 2;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            170,
+            178
+          ],
+          "snippet": "p.cluster_window = 640;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            170,
+            178
+          ],
+          "snippet": "p.min_votes = 4;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            458,
+            470
+          ],
+          "snippet": "raw.push_back(RawCluster{starts[left + static_cast<size_t>(votes / 2)], votes});"
+        }
+      ]
+    },
+    {
+      "id": "retain",
+      "title": "Retain distinct placements",
+      "detail": "Clamp to contigs and suppress nearby candidates; keep up to 96 Illumina or 10 long-read placements.",
+      "methods": [],
+      "condition": null,
+      "drops": "nearby, excess, short-contig loci",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            36,
+            44
+          ],
+          "snippet": "int max_candidates = 96;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            170,
+            178
+          ],
+          "snippet": "p.max_candidates = 10;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            474,
+            479
+          ],
+          "snippet": "return a.votes > b.votes;"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            489,
+            496
+          ],
+          "snippet": "if (ctg.end - ctg.start < read_len) {"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            493,
+            496
+          ],
+          "snippet": "global_start = std::min(global_start, last_start);"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            499,
+            510
+          ],
+          "snippet": "hi - lo <= static_cast<uint32_t>(p.cluster_window)) {"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            549,
+            564
+          ],
+          "snippet": "scratch.candidates.resize(static_cast<size_t>(ref.params.max_candidates));"
+        }
+      ]
+    },
+    {
+      "id": "pair",
+      "title": "Score mate combinations",
+      "detail": "Add votes and an 80–120 bonus for inward mates on one contig, 20–1,200 bp apart; prefer 280 bp.",
+      "methods": [],
+      "condition": "If Illumina reads",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            685,
+            689
+          ],
+          "snippet": "auto chosen = choose_pair(c1, c2);"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            576,
+            595
+          ],
+          "snippet": "if (a.contig != b.contig || a.rev == b.rev) {"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            590,
+            595
+          ],
+          "snippet": "if (!inward || distance < 20 || distance > 1200) {"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            594,
+            595
+          ],
+          "snippet": "const int delta = std::abs(distance - 280);"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            594,
+            595
+          ],
+          "snippet": "return 80 + std::max(0, 40 - delta / 8);"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            624,
+            637
+          ],
+          "snippet": "const int score = c1[i].score + c2[j].score + bonus;"
+        }
+      ]
+    },
+    {
+      "id": "choose",
+      "title": "Choose primary placements",
+      "detail": "Take the best pair or single candidate; fall back to independent mates if no proper pair wins.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            606,
+            615
+          ],
+          "snippet": "return {Alignment{}, as_alignment(c2[0], single_mapq(c2[0].score, second), false)};"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            624,
+            637
+          ],
+          "snippet": "if (score > best) {"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            640,
+            644
+          ],
+          "snippet": "if (!best_proper && c1[0].score + c2[0].score >= best) {"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            653,
+            658
+          ],
+          "snippet": "return as_alignment(candidates[0], single_mapq(candidates[0].score, second), false);"
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": "Score confidence and emit SAM",
+      "detail": "Single-read MAPQ=min(60, 2·best + 6·margin); emit primary full-length M CIGAR or unmapped SAM.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            568,
+            574
+          ],
+          "snippet": "return std::min(60, 2 * best + 6 * margin);"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            647,
+            650
+          ],
+          "snippet": "const int mapq = std::min(60, 18 + 3 * margin);"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            745,
+            760
+          ],
+          "snippet": "out << qname << '\\t' << flag << \"\\t*\\t0\\t0\\t*\\t*\\t0\\t0\\t*\\t*\\n\";"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            757,
+            760
+          ],
+          "snippet": "<< (aln.local_start + 1) << '\\t' << aln.mapq << '\\t' << seq.size()"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            757,
+            760
+          ],
+          "snippet": "<< \"M\\t*\\t0\\t0\\t*\\t*\\n\";"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            776,
+            779
+          ],
+          "snippet": "write_record(out, stem + \"/2\", 0x80, aln2[i], reads2[i], ref);"
+        },
+        {
+          "file": "quasarmap.cpp",
+          "lines": [
+            794,
+            796
+          ],
+          "snippet": "write_record(out, name, 0, aln[i], reads[i], ref);"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "index"
+    ],
+    [
+      "seed"
+    ],
+    [
+      "filter"
+    ],
+    [
+      "cluster"
+    ],
+    [
+      "retain"
+    ],
+    [
+      "pair"
+    ],
+    [
+      "choose"
+    ],
+    [
+      "report"
+    ]
+  ],
+  "loops": [],
+  "bypass": [],
+  "outputs": [
+    {
+      "id": "sam",
+      "label": "Read mappings",
+      "format": "SAM"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "flow_has_accent_key": false,
+  "flow_stage_count": 8,
+  "flow_stage_titles": [
+    "Build a packed seed index",
+    "Query exact read seeds",
+    "Filter repetitive seed hits",
+    "Cluster hit diagonals",
+    "Retain distinct placements",
+    "Score mate combinations",
+    "Choose primary placements",
+    "Score confidence and emit SAM"
+  ],
+  "tool": "QuasarMap",
+  "category": "readmapping",
+  "ontology_task": "readmapping",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 48,
+  "tool_method_count": 3,
+  "ontology_outside_count": 0,
+  "ontology_alt": "QuasarMap ranks 11 of 21 in readmapping (Combined 83.9, SOTA baseline 83.5). It uses 3 ontology methods; 0 are outside the reference library."
+}
