@@ -22,14 +22,12 @@ Rank 11 of 21 in the readmapping Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How QuasarMap works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot.*
 
-It reads a FASTA reference and loads manifest-listed gzipped FASTQ sequences into memory through a Python helper.
-The C++ implementation packs reference 15-mers and positions into 64-bit entries, sorts them with four radix passes, and builds a bucket table for lookup.
-It queries both read orientations, using every eligible 15-mer for Illumina and every ninth position for long reads.
-Hits above an occurrence cap are skipped; remaining hits vote for reference-minus-query offsets, which form candidate clusters represented by their median offsets.
-Pair selection adds a bonus of 80 to 120 to summed cluster votes for inward-facing mates on one contig 20 to 1,200 bases apart, highest at a fixed 280-base separation.
-MAPQ depends on support and score margins, so tied placements can receive nonzero values.
-Output uses generated names (r1/1 and r1/2 for the first pair), first- and second-mate flags without the paired flag, and full-read M CIGARs, with mate fields, sequence and quality unset.
-It performs no gapped alignment.
+- Index reference 15-mers and positions as 64-bit entries sorted with four radix passes
+- Query both orientations at every eligible 15-mer for Illumina and every ninth position for long reads
+- Group hits by reference minus query position, representing each cluster by its median offset
+- Add a bonus of 80 to 120 cluster votes for inward-facing mates on one contig 20 to 1,200 bp apart, highest at 280 bp
+- Perform no gapped alignment
+- Write full-read M CIGARs without paired flags, mate fields, sequence or quality
 
 ## Design compared with established tools
 

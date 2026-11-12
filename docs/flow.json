@@ -24,7 +24,7 @@
     {
       "id": "manifest",
       "label": "Read manifest",
-      "format": "TSV: tech, FASTQ paths",
+      "format": "TSV: technology, FASTQ paths",
       "read": true
     }
   ],
@@ -438,7 +438,7 @@
     {
       "id": "report",
       "title": "Score confidence and emit SAM",
-      "detail": "Single-read MAPQ=min(60, 2·best + 6·margin); emit primary full-length M CIGAR or unmapped SAM.",
+      "detail": "Single-read MAPQ=min(60, 2·best votes + 6·vote margin); emit primary full-length M CIGAR or unmapped SAM.",
       "methods": [],
       "condition": null,
       "drops": null,
